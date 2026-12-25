@@ -57,10 +57,10 @@ The script replaces `~/.asoundrc` of the user with UID 1000.
 | Sound server | `~/.asoundrc` | Default sink |
 |--------------|---------------|--------------|
 | PipeWire | Sends ALSA audio to `pipewire` | `wpctl set-default` on the sink whose `api.alsa.pcm.card` is the card number |
-| PulseAudio | Sends ALSA audio to `pulse` | `pactl set-default-sink` on the sink whose `api.alsa.card` is the card number |
+| PulseAudio | Sends ALSA audio to `pulse` | None. See the text below the table |
 | ALSA | Makes the card the default `hw` device | None |
 
-With PulseAudio, the script logs `Failed to map card number to output sink. Unable to set default sink.` when no sink matches.
+With PulseAudio, the script does not set the default sink. It looks for the property `api.alsa.card`, which is a PipeWire name. PulseAudio names this property `alsa.card`. The script logs `Failed to map card number to output sink. Unable to set default sink.` Set the default sink yourself with `pactl set-default-sink <name>`.
 
 ---
 [← Prev](menu.md) · [Home](index.md) · [Next →](usb-and-combined-sinks.md)

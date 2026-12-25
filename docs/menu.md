@@ -70,7 +70,7 @@ The script adds a udev rule that runs [usb-autovolume](usb-and-combined-sinks.md
 
 ## Choice 5: combined output
 
-The script first disables `autoconfigure_soundcard.service`. With PipeWire or PulseAudio, it enables and starts `combine_sinks.service`. It also adds a udev rule that runs [combine-sinks](usb-and-combined-sinks.md#combined-output) when a USB sound device appears or goes away.
+The script first stops and disables `autoconfigure_soundcard.service` if it is active. With PipeWire or PulseAudio, it enables and starts `combine_sinks.service`. It also adds a udev rule that runs [combine-sinks](usb-and-combined-sinks.md#combined-output) when a USB sound device appears or goes away.
 
 With ALSA only, the script prints an error and enables nothing. The automatic selection stays disabled. Issue [#8](https://github.com/OpenVoiceOS/raspovos-audio-setup/issues/8) tracks ALSA support.
 
@@ -88,6 +88,14 @@ With PulseAudio, the script does these steps:
 
 The saved line has no source name and no sink name.
 
+PulseAudio reads `~/.config/pulse/default.pa` in place of `/etc/pulse/default.pa`. A file that holds only the echo cancel line stops the load of the usual modules. Then there is no audio after a restart of PulseAudio. If you have no `~/.config/pulse/default.pa`, run this command before choice 6:
+
+```bash
+mkdir -p ~/.config/pulse && cp /etc/pulse/default.pa ~/.config/pulse/
+```
+
+If choice 6 made the file and you did not copy the system file first, delete `~/.config/pulse/default.pa`. Choice 7 removes only the echo cancel line, and an empty file also replaces the system file.
+
 With ALSA only, the script prints an error. Issue [#15](https://github.com/OpenVoiceOS/raspovos-audio-setup/issues/15) tracks ALSA echo cancellation.
 
 ## Choice 7: revert changes
@@ -103,7 +111,7 @@ The script asks a `y/n` question for each of these items, in this order:
 | USB auto volume | Removes the udev rule. |
 | Echo cancellation | PipeWire: removes the copied file and runs `pw-cli reload`. PulseAudio: unloads the module and removes its line from `default.pa`. ALSA: prints an error. |
 
-The script stops and disables a unit only when the unit is active. A unit that is enabled but failed stays enabled. Disable it with `sudo systemctl disable <unit>`.
+The script stops and disables a unit only when the unit is active. A unit whose script fails is not active, so it stays enabled and systemd starts it again. Stop and disable it with `sudo systemctl disable --now <unit>`.
 
 ---
 [Home](index.md) · [Next →](soundcard-selection.md)

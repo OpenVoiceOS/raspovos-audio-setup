@@ -33,7 +33,7 @@ Both units are `oneshot` units that run as UID 1000 and stay active after a succ
 | `autoconfigure_soundcard.service` | `/usr/libexec/soundcard-autoconfigure` | 10 |
 | `combine_sinks.service` | `/usr/libexec/combine-sinks` | 5 |
 
-The unit files do not declare a conflict with each other. [Menu choices 2 and 5](menu.md) each disable the other unit.
+The unit files do not declare a conflict with each other. [Menu choices 2 and 5](menu.md) each disable the other unit if it is active.
 
 ## udev rules
 
