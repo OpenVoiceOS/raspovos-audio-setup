@@ -10,7 +10,11 @@ see: menu.md, files.md
 
 This page tells you which soundcard `soundcard-autoconfigure` makes the default.
 
-The script runs from `autoconfigure_soundcard.service` ([choice 2](menu.md#choice-2-select-at-boot)). With ALSA only, it also runs from the udev rule of [choice 3](menu.md#choice-3-switch-on-connect). You can also run it yourself:
+The script runs from `autoconfigure_soundcard.service` ([choice 2](menu.md#choice-2-select-at-boot)). With ALSA only, it also runs from the udev rule of [choice 3](menu.md#choice-3-switch-on-connect).
+
+The udev rule runs the script as root. After that, `/tmp/autosoundcard.log` and the `~/.asoundrc` of the user with UID 1000 can belong to root. Then the script stops with an error when the service or a normal user runs it. To correct this, delete the two files with `sudo rm`. A later run from the udev rule can create them as root again.
+
+You can also run the script yourself, as the user with UID 1000:
 
 ```bash
 /usr/libexec/soundcard-autoconfigure
