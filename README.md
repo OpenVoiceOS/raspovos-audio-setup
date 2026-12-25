@@ -1,42 +1,25 @@
-# raspOVOS-audio-setup
+# raspovos-audio-setup
 
-Automatic audio configuration for Raspberry Pi devices running OpenVoiceOS.
+<!-- agent-hint
+covers: what the repository does, how to install it, how to start the menu, where the pages are
+source: install.sh, ovos-audio-setup, lib/audio-utils.sh
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-This repository has shell tools and systemd units that keep audio working when hardware changes. Plug in a USB soundcard, add a HAT, or move the SD card to different hardware, and the tools select the right output automatically. They also expose more complex setups, such as combined outputs and echo cancellation, through a simple menu.
+Shell scripts and systemd units that set up audio on a Raspberry Pi that runs [OpenVoiceOS](https://github.com/OpenVoiceOS). Use them to select the default soundcard and to set the volume of a USB soundcard. You can also play audio through all outputs at the same time, and turn on echo cancellation.
 
-**Note:** The companion project [ovos-i2csound](https://github.com/OpenVoiceOS/ovos-i2csound) handles hardware detection and driver setup for I2C HATs (Mark 1, Respeaker, HiFiBerry, and others). This repository reads its detection hints from `/etc/OpenVoiceOS/i2c_platform`.
+[ovos-i2csound](https://github.com/OpenVoiceOS/ovos-i2csound) is a companion project. It detects I2C sound boards (HATs) at boot and writes the board name to `/etc/OpenVoiceOS/i2c_platform`. The `soundcard-autoconfigure` script reads that file.
 
----
+The [raspOVOS](https://github.com/OpenVoiceOS/raspOVOS) image does not install this repository. The image has its own copy of `soundcard-autoconfigure` and of `autoconfigure_soundcard.service`.
 
-## The tools
+## Install
 
-| Tool | Installed to | What it does |
-|------|--------------|--------------|
-| `ovos-audio-setup` | `/usr/local/bin` | Interactive menu (also scriptable: `ovos-audio-setup <choice>`) to select the default soundcard, enable or disable the automation below, and revert everything. |
-| `soundcard-autoconfigure` | `/usr/libexec` | Selects the default output card on boot and on USB plug/unplug events. It honors the `ovos-i2csound` hint first, then falls back to a fixed priority. |
-| `combine-sinks` | `/usr/libexec` | Creates an `auto_combined` sink that plays audio through all outputs at once, and sets it as default. udev re-runs this tool when USB cards come and go. |
-| `usb-autovolume` | `/usr/libexec` | Sets a freshly connected USB soundcard to an audible volume (85%). It identifies the card from the udev event environment, with an `aplay -l` scan as fallback. |
-| `lib/audio-utils.sh` | `/usr/libexec/ovos-audio-utils.sh` | Shared helper library sourced by all of the above (sound-server detection, card/sink parsing, logging). It is not a CLI. |
+You need these items:
 
-The repository also has two systemd units (`autoconfigure_soundcard.service`, `combine_sinks.service`, which are mutually exclusive with each other) and PipeWire config snippets for switch-on-connect and echo cancellation.
-
-## Soundcard selection priority
-
-`soundcard-autoconfigure` picks the default output in this order:
-
-1. **`ovos-i2csound` hint**: if `/etc/OpenVoiceOS/i2c_platform` names a known platform (Mark 1, WM8960/Respeaker-2mic, HiFiBerry DAC Pro, Google VoiceKit), the tool uses that card.
-2. **USB**: the last detected USB soundcard. The tool logs a warning if several are present.
-3. **User-installed HAT**: any other card that is neither the onboard headphones nor HDMI.
-4. **Headphones**: the onboard `bcm2835` jack (not available on Pi 5).
-5. **HDMI**: `vc4-hdmi`, as a last resort.
-
-## How raspOVOS consumes this
-
-On [raspOVOS](https://github.com/OpenVoiceOS/raspOVOS) images, this repository is baked in at image build time. The build installs the scripts to `/usr/libexec` and `/usr/local/bin`, enables `autoconfigure_soundcard.service`, and sets up udev rules that re-trigger the tools on USB sound events. The unit and file names above are a contract with the image build, so do not rename them. End users normally only interact with `ovos-audio-setup`.
-
-## Install on a generic system
-
-This works on any Debian-based system (PipeWire recommended, stock on Raspberry Pi OS Bookworm):
+- a Debian-based system with systemd (`install.sh` installs packages with `apt-get`)
+- a user with UID 1000 who can use `sudo`
 
 ```bash
 git clone https://github.com/OpenVoiceOS/raspovos-audio-setup.git
@@ -44,9 +27,41 @@ cd raspovos-audio-setup
 sudo bash install.sh
 ```
 
-`install.sh` copies the tools and units into place, offers to install PipeWire when a lesser sound server is detected, offers to install `ovos-i2csound` if missing, and finally launches the `ovos-audio-setup` menu:
+`install.sh` does these steps:
 
+1. It copies the scripts and the two systemd units to the system.
+2. If the sound server is not PipeWire, it asks to install PipeWire. If you answer `y` on a system with PulseAudio, it first removes the `pulseaudio` package with `apt-get purge`. On each `y` answer, it moves an existing `~/.asoundrc` of the user with UID 1000 to `~/.asoundrc.bak` and writes a new file.
+3. If `/etc/systemd/system/i2csound.service` is missing, it asks to install `ovos-i2csound`.
+4. It starts the menu.
+
+It enables no unit of this repository and adds none of its udev rules. The menu does that. If you answer `y` to the `ovos-i2csound` question, `install.sh` enables `i2csound.service` and copies the udev rule file `99-i2c.rules`. Select `8` to leave the menu that `install.sh` starts. That menu runs as root, and some options act on the sound server of the user who runs them.
+
+### After the install
+
+With PipeWire, menu options 3 and 6 copy a file from `/usr/share/ovos/pipewire/`. `install.sh` does not put the files there. Copy them from the repository folder:
+
+```bash
+sudo mkdir -p /usr/share/ovos/pipewire
+sudo cp switch-on-connect.conf echo-cancel.conf /usr/share/ovos/pipewire/
 ```
+
+If `install.sh` installed `ovos-i2csound`, create the folder for the board name. `ovos-i2csound` writes the name only when the folder exists:
+
+```bash
+sudo mkdir -p /etc/OpenVoiceOS
+```
+
+Then restart the system.
+
+If `install.sh` installed PipeWire, it wrote `~/.asoundrc` with the name of the previous sound server. After the restart, run `ovos-audio-setup 7` and answer `y` to the ALSA reset. The reset writes the name of the sound server that it detects.
+
+## Use
+
+Run `ovos-audio-setup` as the user with UID 1000, without `sudo`. The script calls `sudo` when it needs root. It shows this list and asks for a choice:
+
+```text
+Usage: /usr/local/bin/ovos-audio-setup [choice]
+Choices:
 1) Manually select default soundcard
 2) Enable soundcard-autoselect - select default soundcard (on boot)
 3) Enable switch-on-connect - if a new soundcard is connected automatically switch to it
@@ -57,38 +72,17 @@ sudo bash install.sh
 8) Exit
 ```
 
-## Backend support matrix
+To skip the question, give the choice as the argument, for example `ovos-audio-setup 2`.
 
-PipeWire is the primary target (stock on raspOVOS Bookworm images). The `pactl` binary, from `pulseaudio-utils` and preinstalled on the images, talks to PipeWire through `pipewire-pulse`, so the PulseAudio implementations also work against PipeWire.
+## Documentation
 
-| Feature | PipeWire | PulseAudio | ALSA only |
-|---------|----------|------------|-----------|
-| Default soundcard selection | Yes, `wpctl` | Yes, `pactl` | Yes, `~/.asoundrc` |
-| Switch-on-connect | Yes, config snippet | Yes, `module-switch-on-connect` | Partial, via udev + soundcard-autoconfigure |
-| USB auto-volume | Yes (amixer, backend-independent) | Yes | Yes |
-| Combine sinks | Yes, `pactl` via pipewire-pulse + `wpctl` default | Yes, `module-combine-sink` | No, explicit error, install PipeWire |
-| Echo cancellation | Yes, config snippet | Yes, `module-echo-cancel` | No, explicit error, install PipeWire |
-
-## Logging
-
-The tools log to `/tmp`. Check these files first if you have no audio output:
-
-- `/tmp/autosoundcard.log`: soundcard autoconfiguration
-- `/tmp/autovolume-usb.log`: USB volume udev events
-- `/tmp/autosink.log`: combined sink creation
-
-## Development
-
-Shared logic lives in `lib/audio-utils.sh`, and the five CLIs source it, whether run from a repository checkout or from the installed copy. CI enforces both of these:
-
-```bash
-# lint (errors only)
-shellcheck --severity=error install.sh combine-sinks ovos-audio-setup \
-    soundcard-autoconfigure usb-autovolume lib/audio-utils.sh
-
-# unit tests (bats-core; fixtures + PATH-stubbed aplay/wpctl/pactl, no audio hardware needed)
-bats test/
-```
+| Page | What you get there |
+|------|--------------------|
+| [The menu](docs/menu.md) | What each menu option changes on the system |
+| [Soundcard selection](docs/soundcard-selection.md) | Which soundcard becomes the default, and its limits |
+| [USB volume and combined output](docs/usb-and-combined-sinks.md) | What the two other scripts do |
+| [Files and logs](docs/files.md) | Installed files, systemd units, udev rules and log files |
+| [OVOS technical manual: i2c sound and audio setup](https://openvoiceos.github.io/beta-technical-manual/i2c-sound/) | How this repository fits with board detection |
 
 ## Credits
 
@@ -100,3 +94,7 @@ Developed by [TigreGotico](https://tigregotico.pt) for OpenVoiceOS under the [IL
 > Recuperación, Transformación y Resiliencia - Funded by EU – NextGenerationEU within the framework of the project
 > [ILENIA](https://proyectoilenia.es)
 > with reference 2022/TL22/00215337
+
+## License
+
+[Apache License 2.0](LICENSE)
