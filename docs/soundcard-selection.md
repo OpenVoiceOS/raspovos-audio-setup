@@ -1,0 +1,66 @@
+# Soundcard selection
+
+<!-- agent-hint
+covers: how soundcard-autoconfigure selects and sets the default output card
+source: soundcard-autoconfigure, lib/audio-utils.sh, autoconfigure_soundcard.service, test/audio-utils.bats
+generated: no
+verify: python3 docs/check_examples.py
+see: menu.md, files.md
+-->
+
+This page tells you which soundcard `soundcard-autoconfigure` makes the default.
+
+The script runs from `autoconfigure_soundcard.service` ([choice 2](menu.md#choice-2-select-at-boot)). With ALSA only, it also runs from the udev rule of [choice 3](menu.md#choice-3-switch-on-connect). You can also run it yourself:
+
+```bash
+/usr/libexec/soundcard-autoconfigure
+```
+
+## Board name first
+
+The script reads `/etc/OpenVoiceOS/i2c_platform`. If the file holds one of these words, the script looks for that card in the output of `aplay -l`:
+
+| Word in the file | Card name in `aplay -l` |
+|------------------|-------------------------|
+| `WM8960` | `wm8960-soundcard` |
+| `MARK1` | `snd_rpi_proto` |
+| `HIFIBERRYPRO` | `snd_rpi_hifiberry_dacplus` |
+| `GOOGLEVOICEKIT` | `snd_rpi_googlevoicehat` |
+
+`ovos-i2csound` does not write `GOOGLEVOICEKIT`. Write that word to the file yourself if you use that board.
+
+If the file names a card that `aplay -l` does not list, the script exits with an error and selects no card. The service then starts it again after 10 seconds.
+
+For each other content, for example `SJ201V10` or `RESPEAKER4`, and for a missing file, the script uses the fallback order.
+
+## Fallback order
+
+The script takes the first step that finds a card:
+
+1. **USB**: a card whose `aplay -l` line holds `usb`, in upper or lower case.
+2. **Other card**: the first card whose line holds neither `bcm2835` nor `vc4-hdmi`.
+3. **Headphones**: the first card whose line holds `bcm2835`. This is the step for the onboard headphone output.
+4. **HDMI**: the first card whose line holds `vc4-hdmi`.
+
+The line of some HATs holds `bcm2835-i2s`. Step 2 does not select such a card.
+
+If no step finds a card, the script logs `Error: No suitable soundcard detected.` and changes nothing.
+
+## Limit: two or more USB soundcards
+
+Step 1 does not work when `aplay -l` lists two or more USB playback devices. The script logs a warning, and the text of the warning becomes part of the card number. Connect one USB soundcard, or set the default output with the tool of your sound server. Issue [#2](https://github.com/OpenVoiceOS/raspovos-audio-setup/issues/2) covers several USB soundcards.
+
+## What the script writes
+
+The script replaces `~/.asoundrc` of the user with UID 1000.
+
+| Sound server | `~/.asoundrc` | Default sink |
+|--------------|---------------|--------------|
+| PipeWire | Sends ALSA audio to `pipewire` | `wpctl set-default` on the sink whose `api.alsa.pcm.card` is the card number |
+| PulseAudio | Sends ALSA audio to `pulse` | `pactl set-default-sink` on the sink whose `api.alsa.card` is the card number |
+| ALSA | Makes the card the default `hw` device | None |
+
+With PulseAudio, the script logs `Failed to map card number to output sink. Unable to set default sink.` when no sink matches.
+
+---
+[← Prev](menu.md) · [Home](index.md) · [Next →](usb-and-combined-sinks.md)
