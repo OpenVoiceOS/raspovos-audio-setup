@@ -50,7 +50,7 @@ If no step finds a card, the script logs `Error: No suitable soundcard detected.
 
 Step 1 does not work when `aplay -l` lists two or more USB playback devices. The script logs a warning, and the text of the warning becomes part of the card number. With PipeWire, the script fails, and the service starts it again every 10 seconds. With ALSA only, the script writes the wrong card value to `~/.asoundrc`.
 
-Connect one USB soundcard. If you need more than one, run `sudo systemctl disable --now autoconfigure_soundcard.service`. With ALSA only, if you enabled [choice 3](menu.md#choice-3-switch-on-connect), also remove its udev rule with [choice 7](menu.md#choice-7-revert-changes). Then set the default output with `wpctl` or `pactl`, or with [choice 1](menu.md#choice-1-select-a-soundcard) for ALSA only. Issue [#2](https://github.com/OpenVoiceOS/raspovos-audio-setup/issues/2) covers several USB soundcards.
+Connect one USB soundcard. If you need more than one, run `sudo systemctl disable --now autoconfigure_soundcard.service`. With ALSA only, if you enabled [choice 3](menu.md#choice-3-switch-on-connect), also run [choice 7](menu.md#choice-7-revert-changes). Answer `y` to the ALSA configuration question. Answer `y` to the switch on connect question, which removes the udev rule. The rule runs the script as root, so `~/.asoundrc` can belong to root, and choice 1 cannot write such a file. If `rm` asks to remove a write-protected file, answer `y`. Then set the default output with `wpctl` or `pactl`, or with [choice 1](menu.md#choice-1-select-a-soundcard) for ALSA only. Issue [#2](https://github.com/OpenVoiceOS/raspovos-audio-setup/issues/2) covers several USB soundcards.
 
 ## What the script writes
 
