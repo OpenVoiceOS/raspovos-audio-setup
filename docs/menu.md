@@ -57,7 +57,7 @@ Then it runs `sudo systemctl enable --now autoconfigure_soundcard.service`. This
 | Sound server | What the script does |
 |--------------|----------------------|
 | PipeWire | It copies `/usr/share/ovos/pipewire/switch-on-connect.conf` to `~/.config/pipewire/pipewire-pulse.conf.d/` and runs `pw-cli reload`. The file loads `module-switch-on-connect`. |
-| PulseAudio | It loads `module-switch-on-connect` and `module-switch-on-port-available` into the server that runs. It saves no file, so the modules are gone when the server restarts. |
+| PulseAudio | It loads `module-switch-on-connect` and `module-switch-on-port-available` into the server that runs. It saves no file, so run this choice again after the server restarts. |
 | ALSA | It adds a udev rule that runs `soundcard-autoconfigure` when a sound device appears or goes away. |
 
 With PipeWire, the script stops with `Failed to copy switch-on-connect configuration` when the source file is missing. The [README](../README.md#after-the-install) tells you how to copy it.
