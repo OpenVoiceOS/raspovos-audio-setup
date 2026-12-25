@@ -30,11 +30,11 @@ sudo bash install.sh
 `install.sh` does these steps:
 
 1. It copies the scripts and the two systemd units to the system.
-2. If the sound server is not PipeWire, it asks to install PipeWire.
+2. If the sound server is not PipeWire, it asks to install PipeWire. If you answer `y` on a system with PulseAudio, it first removes the `pulseaudio` package with `apt-get purge`. On each `y` answer, it moves an existing `~/.asoundrc` of the user with UID 1000 to `~/.asoundrc.bak` and writes a new file.
 3. If `/etc/systemd/system/i2csound.service` is missing, it asks to install `ovos-i2csound`.
 4. It starts the menu.
 
-It enables no unit of this repository and adds no udev rule. The menu does that. Select `8` to leave the menu that `install.sh` starts. That menu runs as root, and some options act on the sound server of the user who runs them.
+It enables no unit of this repository and adds none of its udev rules. The menu does that. If you answer `y` to the `ovos-i2csound` question, `install.sh` enables `i2csound.service` and copies the udev rule file `99-i2c.rules`. Select `8` to leave the menu that `install.sh` starts. That menu runs as root, and some options act on the sound server of the user who runs them.
 
 ### After the install
 

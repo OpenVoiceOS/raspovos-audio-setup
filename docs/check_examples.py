@@ -67,6 +67,18 @@ for unit in sorted(p.name for p in ROOT.glob("*.service")):
 compare("systemd units", table("docs/files.md", "Unit"), units)
 
 files = dict(re.findall(r'^(UDEV_\w+_FILE)="/etc/udev/rules.d/([^"]+)"', menu, re.M))
+functions = dict(re.findall(r"^(\w+)\(\)\s*\{(.*?)^\}", menu, re.S | re.M))
+case = re.search(r"^case \$choice in\n(.*?)^esac", menu, re.S | re.M).group(1)
+choices = re.findall(r"^(\d)\)\n(.*?);;", case, re.S | re.M)
+
+
+def choice_that_writes(file_var):
+    """Menu choices whose functions write the udev rule file with tee."""
+    return ",".join(number for number, body in choices
+                    if any(f'tee "${file_var}"' in functions.get(name, "")
+                           for name in re.findall(r"^\s+(\w+)$", body, re.M)))
+
+
 rules = []
 for rule_var, file_var in (("UDEV_SOUNDCARD_AUTOSELECT_RULE", "UDEV_SOUNDCARD_AUTOSELECT_RULE_FILE"),
                            ("UDEV_USB_AUTO_VOLUME_RULE", "UDEV_USB_AUTO_VOLUME_RULE_FILE"),
@@ -74,9 +86,11 @@ for rule_var, file_var in (("UDEV_SOUNDCARD_AUTOSELECT_RULE", "UDEV_SOUNDCARD_AU
     rule = re.search(rf"^{rule_var}='(.*)'$", menu, re.M).group(1)
     usb = "USB " if 'ENV{ID_BUS}=="usb"' in rule else ""
     rules.append([files[file_var],
+                  choice_that_writes(file_var),
                   f'{re.search(r"ACTION==.([a-z|]+)", rule).group(1)} of a {usb}sound device',
                   re.search(r'RUN\+="([^"]+)"', rule).group(1)])
-compare("udev rules", [[r[0], r[2], r[3]] for r in table("docs/files.md", "File in /etc/udev/rules.d/")], rules)
+compare("udev rules", [[r[0], r[1].split(",")[0], r[2], r[3]]
+                       for r in table("docs/files.md", "File in /etc/udev/rules.d/")], rules)
 
 logs = []
 for script in ("soundcard-autoconfigure", "usb-autovolume", "combine-sinks"):

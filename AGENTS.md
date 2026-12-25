@@ -46,5 +46,5 @@ Both workflows run on a push to `dev` and on a pull request against `dev`.
 - `get_card_number`, `pick_usb_card` and `select_fallback_card` must not stop a `set -euo pipefail` caller when nothing matches. Tests with the `strict mode` prefix check this.
 - `log_message` writes to standard output. Its text goes into the result when a caller captures the output of the function.
 - The fallback order is USB, other card, headphones, HDMI. Tests with the `priority` prefix check this.
-- `detect_sound_server` looks for a running server before an installed one, and prefers PipeWire. Tests with the `detect_sound_server` prefix check the results.
+- `detect_sound_server` looks for a running server before an installed one, and prefers PipeWire. Tests with the `detect_sound_server` prefix check a running PipeWire, the installed servers and ALSA. No test checks a running PulseAudio.
 - The raspOVOS image has its own copies of `soundcard-autoconfigure` and `autoconfigure_soundcard.service`. A change here does not change the image.

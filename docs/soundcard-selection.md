@@ -27,7 +27,7 @@ The script reads `/etc/OpenVoiceOS/i2c_platform`. If the file holds one of these
 | `HIFIBERRYPRO` | `snd_rpi_hifiberry_dacplus` |
 | `GOOGLEVOICEKIT` | `snd_rpi_googlevoicehat` |
 
-`ovos-i2csound` does not write `GOOGLEVOICEKIT`. Write that word to the file yourself if you use that board.
+`ovos-i2csound` does not write `GOOGLEVOICEKIT`. You can write that word to the file yourself if you use that board. `ovos-i2csound` deletes the file each time it runs. Your word stays only on a system where `i2csound.service` does not run.
 
 If the file names a card that `aplay -l` does not list, the script exits with an error and selects no card. The service then starts it again after 10 seconds.
 

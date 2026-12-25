@@ -48,7 +48,9 @@ This choice does not set the default sink of PipeWire or PulseAudio. If `autocon
 
 ## Choice 2: select at boot
 
-The script disables the combined output. Then it runs `sudo systemctl enable --now autoconfigure_soundcard.service`, which runs the [soundcard selection](soundcard-selection.md) at once and at each boot. This choice adds no udev rule, so a soundcard that you connect later does not start the selection.
+The script stops and disables `combine_sinks.service` if it is active, and it removes the udev rule of that unit. It does not remove an `auto_combined` sink that exists.
+
+Then it runs `sudo systemctl enable --now autoconfigure_soundcard.service`. This enables the [soundcard selection](soundcard-selection.md) at each boot. It also starts the selection at once if the unit is not active. To run the selection again, use `sudo systemctl restart autoconfigure_soundcard.service`. This choice adds no udev rule, so a soundcard that you connect later does not start the selection.
 
 ## Choice 3: switch on connect
 
@@ -59,6 +61,8 @@ The script disables the combined output. Then it runs `sudo systemctl enable --n
 | ALSA | It adds a udev rule that runs `soundcard-autoconfigure` when a sound device appears or goes away. |
 
 With PipeWire, the script stops with `Failed to copy switch-on-connect configuration` when the source file is missing. The [README](../README.md#after-the-install) tells you how to copy it.
+
+`pw-cli` has no `reload` command, so the script does not apply a change of a PipeWire file. With PipeWire, restart the system after choice 3, after choice 6, and after you revert one of them.
 
 ## Choice 4: USB auto-volume
 
@@ -72,7 +76,7 @@ With ALSA only, the script prints an error and enables nothing. The automatic se
 
 ## Choice 6: echo cancellation
 
-With PipeWire, the script copies `/usr/share/ovos/pipewire/echo-cancel.conf` to `~/.config/pipewire/pipewire.conf.d/` and runs `pw-cli reload`. The script prints `Echo cancellation enabled for PipeWire.` even when the copy fails, so copy the source file first.
+With PipeWire, the script copies `/usr/share/ovos/pipewire/echo-cancel.conf` to `~/.config/pipewire/pipewire.conf.d/` and runs `pw-cli reload`. Restart the system to apply the file. The script prints `Echo cancellation enabled for PipeWire.` even when the copy fails, so copy the source file first.
 
 The file loads the PipeWire echo cancel module with the WebRTC engine in monitor mode. It defines the virtual source `source_ec`, with the description `Echo-cancelled source`. The script does not make this source the default source.
 

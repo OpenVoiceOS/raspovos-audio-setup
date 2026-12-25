@@ -15,7 +15,7 @@ This page tells you what happens to a USB soundcard when you connect it, and how
 [Choice 4](menu.md#choice-4-usb-auto-volume) starts `usb-autovolume` when you connect a USB soundcard. The script does these steps:
 
 1. It waits 1 second.
-2. It takes the card number from the udev event. Without a udev event, it takes the last USB card in `aplay -l`.
+2. It takes the card number from the udev event. Without a udev event, it takes the USB card in `aplay -l`. If `aplay -l` lists two or more USB playback devices, the script then stops with `Error: Invalid soundcard number`. Issue [#2](https://github.com/OpenVoiceOS/raspovos-audio-setup/issues/2) covers several USB soundcards.
 3. It takes the first `amixer` control whose line holds `Master`, `Speaker`, `Headphone`, `Front`, `Output` or `PCM`.
 4. It sets that control to 85%.
 
